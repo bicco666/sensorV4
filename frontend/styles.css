@@ -1,0 +1,360 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.4;
+}
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.app-header {
+  background: #1e293b;
+  padding: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.app-header h1 {
+  margin: 0;
+}
+
+.app-nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.app-nav a {
+  color: #22c55e;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.app-nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  padding: 1.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #1e293b;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+thead {
+  background: #334155;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #334155;
+}
+
+tbody tr:hover {
+  background: #1b2333;
+}
+
+.sensor-status-unknown {
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.sensor-status-unknown:hover {
+  background: rgba(148, 163, 184, 0.09);
+}
+
+.sensor-status-stale {
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.sensor-status-stale:hover {
+  background: rgba(250, 204, 21, 0.13);
+}
+
+.sensor-status-offline {
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.sensor-status-offline:hover {
+  background: rgba(239, 68, 68, 0.13);
+}
+
+.sensor-status-online:hover {
+  background: #1b2333;
+}
+
+.placeholder {
+  text-align: center;
+  color: #94a3b8;
+}
+
+.status-card {
+  background: #1e293b;
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  min-width: 280px;
+  box-shadow: 0 20px 25px -15px rgba(15, 23, 42, 0.8);
+}
+
+.status-card h2 {
+  margin-top: 0;
+}
+
+#status-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+#status-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  background: rgba(148, 163, 184, 0.12);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.status-state {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.status-state.ready {
+  color: #22c55e;
+}
+
+.status-state.error {
+  color: #ef4444;
+}
+
+.status-state.running {
+  color: #38bdf8;
+}
+
+.status-state.starting {
+  color: #facc15;
+}
+
+.status-info {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: #cbd5f5;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  box-shadow: 0 0 6px rgba(148, 163, 184, 0.4);
+}
+
+.status-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-right: 0.6rem;
+}
+
+.sensor-device-id {
+  font-weight: 600;
+}
+
+.status-dot.online {
+  background: #22c55e;
+}
+
+.status-dot.stale {
+  background: #facc15;
+}
+
+.status-dot.offline {
+  background: #ef4444;
+}
+
+.status-dot.unknown {
+  background: #94a3b8;
+}
+
+.alert {
+  background: #f87171;
+  color: #1f2937;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.hidden {
+  display: none;
+}
+
+footer {
+  padding: 1rem 1.5rem;
+  text-align: right;
+  font-size: 0.875rem;
+  color: #94a3b8;
+}
+
+.sensors-page {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.sensor-focus {
+  padding: 1.5rem;
+}
+
+.focus-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.focus-header p {
+  margin-top: 0;
+  color: #94a3b8;
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.card {
+  background: #1e293b;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+  box-shadow: 0 20px 25px -20px rgba(15, 23, 42, 0.8);
+}
+
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.first-entry {
+  margin-bottom: 0.75rem;
+  color: #cbd5f5;
+  font-size: 0.9rem;
+}
+
+.summary-card {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.summary-card .timestamp {
+  margin-top: auto;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.controls label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.controls input,
+.controls select {
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: inherit;
+}
+
+.controls button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid #22c55e;
+  background: transparent;
+  color: #22c55e;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.controls button:hover {
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.charts-wrapper {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+}
+
+.chart-card {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chart-card canvas {
+  flex: 1;
+}
+
+.placeholder {
+  color: #94a3b8;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

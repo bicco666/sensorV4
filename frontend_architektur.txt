@@ -1,0 +1,173 @@
+SensorV2 – Architekturübersicht (Stand: aktuelle Implementierung)
+=================================================================
+
+1. Ziele
+- Sensor-Messwerte aus dem RTL-SDR-Stack zuverlässig erfassen, persistieren und für Debugging/Visualisierung bereitstellen.
+- Harte Trennung zwischen Datenbeschaffung (Backend) und Darstellung (Frontend) durch Dateibasierte Übergabe (`sensordata.log`).
+- Frontend soll ohne Build-Tooling funktionieren (Plain HTML/CSS/JS), um schnelle Tests auf Embedded-/Desktop-Umgebungen zu erlauben.
+- Erweiterbarkeit: weitere Sensortypen können protokollseitig ergänzt werden; Frontend soll generische Felder anzeigen.
+
+2. Datenfluss & Backend-Komponenten
+```
+rtl_433 (JSON)  -->  collector.py  -->  sensordata.log
+                        |                (Textdatei mit Trenner "------------")
+                        └--> ingest_service.py (FastAPI)
+                              - /ws/collector   (nimmt Normalized JSON an, speichert DB)
+                              - /sensordata.log (reicht Logfile read-only durch)
+                              - /status.log     (Runtime-Status Einträge)
+                              - klassische REST-Endpoints bleiben verfügbar (/api/devices, …)
+```
+
+- `collector.py`
+  - startet `rtl_433` im JSON-Modus.
+  - normalisiert jedes Paket (Device-ID, Zeitstempel, Temperatur, Feuchte, Kanal, RSSI).
+  - schreibt pro Messung einen Block in `sensordata.log`: Trennerzeile `------------` + JSON-Objekt `{device_id, timestamp_utc, raw, normalized}`.
+  - sendet Messungen zusätzlich via WebSocket an das Backend (für DB-Storage & Legacy-Dashboard).
+
+- `ingest_service.py`
+  - FastAPI-Anwendung, dient weiterhin als Backend (DB, Diagnose, Legacy UI).
+  - Statische Datei-Auslieferung aus `sensorV2/frontend`.
+  - `/sensordata.log`: gibt das Logfile durch (leer, wenn Datei nicht existiert).
+  - `/status.log` + `/api/runtime-status`: verfügbare Statusmeldungen über `status_reporter.py`.
+  - REST-Endpunkte und WebSockets bleiben aktiv (Kompatibilität / spätere Nutzung).
+
+- `status_reporter.py`
+  - Helfer zum Schreiben/Lesen von `status.log` und `status.json`.
+
+3. Frontend-Komponenten (Dateibasiert, ohne Build-Setup)
+```
+sensorV2/frontend/
+  index.html      - statisches Dashboard (Tabelle, Statuskarte)
+  styles.css      - Tailwind-inspirierte Dark-Theme Styles
+  app.js          - Plain-ESM Skript, lädt/parsed sensordata.log
+```
+
+- `index.html`
+  - Minimaler HTML-Shell.
+  - Einbindung `app.js?v=<cache-buster>` für harte Reloads.
+
+- `app.js`
+  - Pollt alle 15 Sekunden `/sensordata.log`.
+  - Parser: Split anhand `------------`, JSON-Parsing pro Block (fehlertolerant).
+  - Aggregiert pro `device_id` den neuesten Eintrag, berechnet Status (`online/stale/offline`) anhand Zeitstempel.
+  - Stellt Fehler im Header-Banner dar.
+  - Liest weiterhin `/api/runtime-status` für Systemzustand.
+
+- `styles.css`
+  - Enthält Layout-/Farbdefinitionen und Status-Markierungen.
+
+4. Datenformate
+- `sensordata.log`:
+  ```
+  ------------
+  {"device_id":"189",
+   "timestamp_utc":"2025-10-31T10:15:39Z",
+   "raw": {...Original rtl_433 JSON...},
+   "normalized": {
+       "device_id":"189",
+       "protocol":"Nexus-TH",
+       "timestamp_utc":"2025-10-31 11:15:39",
+       "temperature_c":21.1,
+       "battery_ok":1,
+       "rssi_dbm":null,
+       "humidity":45,
+       "channel":"1",
+       "raw":"{...}"
+   }}
+  ```
+- `status.log`: Plaintext `timestamp | service | state | message`.
+- `status.json`: Aggregiertes Objekt mit `last_update`, `entries`, `services`.
+
+5. Laufzeit-Ablauf
+1. `startV2.sh`
+   - Aktiviert venv (falls vorhanden), erstellt Tabellen (`models.py`).
+   - Startet `ingest_service.py` (FastAPI, Port 8000).
+   - Startet `collector.py`.
+   - Schreibt Statusübergänge mit `status_reporter`.
+2. `collector.py` erzeugt/ergänzt `sensordata.log`.
+3. Frontend (`index.html`) wird via Browser geladen (`http://localhost:8000/`).
+4. `app.js` pollt Log + Status, aktualisiert Tabelle & Fehlermeldungen.
+
+6. Erweiterungsmöglichkeiten (Software)
+- Optionaler Wechsel zu Event-Streaming (z. B. Tail/Server-Sent Events), falls Dateipolling ersetzt werden soll.
+- Ergänzung weiterer Normalisierungsfelder (z. B. Luftdruck) in `collector.py` → automatisch im Log verfügbar.
+- Aufteilung des Logfiles in rotierende Dateien oder SQLite/Parquet-Exporte.
+- Frontend kann auf React/Vite migriert werden, indem `sensordata.log` als Fetch-Quelle eingebunden wird; derzeit bewusst minimal.
+
+7. Libraries für zusätzliche Sensordaten
+- Wetterstationen (Fine Offset, Oregon, LaCrosse, Ambient): `rtl_433` Decoder (ggf. `-R <id>`).
+- Smart Meter / Utility-Meter: `rtl_433` Decoder, `rtlamr`, `meter_decode`, Python-Normalizer im Collector.
+- Zigbee: `zigpy`, `bellows`, `zigbee2mqtt` (MQTT-Brücke), `paho-mqtt` oder `asyncio-mqtt`.
+- Z-Wave: `OpenZWave`, `zwave-js-server`, Anbindung via WebSocket/MQTT.
+- Bluetooth Low Energy (BLE): `bleak`, `bluepy`, `aioblescan`.
+- Modbus/RS485: `pymodbus`, `minimalmodbus`.
+- Serial/TTY Gateways: `pyserial`, `serial_asyncio`.
+- MQTT-basierte Sensoren (Tasmota/ESPHome): `paho-mqtt`, `asyncio-mqtt`.
+- LoRaWAN: The Things Stack / ChirpStack SDKs (`ttn`, `paho-mqtt`), `lorawan-server`.
+
+8. Tests & Überwachung
+- `tests/test_startup.py`
+  - Prüft Status-Reporter.
+  - Prüft `/api/sensors` (legacy) & `/sensordata.log` Route (Datei fehlt / existiert).
+- Manuelles Debugging:
+  - Browser-Console zeigt `[SensorV2]`-Logs.
+  - `tail -f sensordata.log` zur Live-Überwachung.
+  - `status.log/status.json` für Systemzustände (`startV2.sh` schreibt).
+
+9. Betrieb & Deployment
+- Keine Build-Schritte nötig (Frontend ist statisch).
+- Backend (FastAPI) via Uvicorn (bereitgestellt in `ingest_service.py` `__main__`).
+- `sensordata.log` liegt im Projektwurzelverzeichnis; bei Produktivbetrieb auf Rotationen/Archivierung achten.
+- Logging/Monitoring: `logDevice.log` (legacy), `sensordata.log` (neues Format), `status.log`.
+
+10. Hardware-Anpassungen (derzeit nicht geplant / informativ)
+- Verbesserte Antennen (433 MHz Ground Plane, Yagi, Discone) zur Reichweitensteigerung.
+- Einsatz von LNAs/SAW-Filtern (z. B. Nooelec LNA) zur Signalanhebung; außerhalb des aktuellen Scopes.
+- Zusätzliche SDRs (Airspy R2, HackRF) für höhere Dynamik; optional.
+- Outdoor-Schutzgehäuse, wetterfeste Montage – nicht Teil der aktuellen Implementierung.
+
+11. TODO / Architekturaufgaben
+- Frequenz-Hopping Konzept:
+  - Konfiguration entwerfen, die mehrere `rtl_433` Instanzen mit unterschiedlichen `-f` Werten und ggf. `-d` Geräten koordiniert (Supervisor-Skript entwerfen, gemeinsame Logrotation definieren).
+- Eigenes Wetterstations-Webfrontend:
+  - Architekturplan für separate Webapp: Backend-API (FastAPI) mit dedizierter `/api/weather` Route, Frontend (z. B. React oder statisch) mit Verlaufsgrafiken, Kartenintegration, Export-Funktion; Deployment über eigenständigen Service oder Sub-Route.
+- Rotationslogik für `sensordata.log`:
+  - Vorschlag: Logrotate-ähnliches Python-Skript (max Größe / Tagesdatei), Archivierung in `logs/sensordata-YYYYMMDD.log`, optional Komprimierung + Indexdatei.
+- Rohdatenerfassung & Decoder-Entwicklung:
+  - Pipeline konzipieren: `rtl_sdr -s <rate> -f <freq> capture.bin`, Analyse mit `URH`/`inspectrum`, Dokumentation des Protokolls, Implementierung eines Custom-Decoders in `collector.py`, getrenntes `rawdata.log` je Sensorfamilie.
+- Smart Meter / Utility-Meter Architektur:
+  - Konzept für Utility-Modul: Service, der `rtlamr` oder vergleichbare Tools periodisch startet, Normalisierungsschicht (z. B. `smartmeter_ingest.py`) → schreibt in eigenes Log (`smartmeter.log`) und optional in Datenbank; Frontend erweitert um Smart-Meter-Ansicht oder separates Dashboard.
+
+12. Arbeitspakete – Erweiterte Empfangsstrategien
+1. `rtl_433` Optimierung (Gain & Decoder):
+   - Aufgaben:
+     - Testmatrix erstellen für Gain-Stufen (`-g` 10–60), Abtastzeiten (`-T` 5–60 s) und Decoderlisten (`-R` IDs der Zielgeräte).
+     - Bash/ Python-Skript entwerfen (`scripts/rtl_optim_run.sh`), das Parameterkombinationen automatisiert durchläuft und Ergebnisse in `scan_results/rtl433_<timestamp>.log` protokolliert.
+     - Analyse-Template (Jupyter Notebook oder Python Skript) anlegen, das Logfiles parsed und Treffer/Signalstärke vergleicht.
+   - Ergebnis: Dokumentierte Empfehlung pro Standort, automatisch generierte Logs.
+
+2. Frequenz-Hopping / Multi-Instanz-Betrieb:
+   - Aufgaben:
+     - Supervisor-Skript (`hopper.py`) schreiben, das mehrere `rtl_433` Prozesse mit unterschiedlichen Frequenzen (`-f`) oder Geräten (`-d`) startet/stopt und die Outputs in separaten Logfiles sammelt.
+     - Konfigurationsdatei `hopper.yml` definieren: Frequenzen, Decoderlisten, Prioritäten, Laufzeiten.
+     - Sicherstellen, dass `sensordata.log` erweitert wird (Tagging pro Quelle) oder alternativ separate Logs (`sensordata_F1.log`).
+   - Ergebnis: Dokumentierte Multi-Frequenz-Strategie mit automatischer Steuerung.
+
+3. Spektrumanalyse Workflow:
+   - Aufgaben:
+     - Script `spectrum_scan.sh` für `rtl_power` / `rtl_power_fftw` erstellen (Parameter: Frequenzband, Auflösung, Dauer).
+     - Ergebnisdaten (CSV/FFTW) in `analysis/spectrum/` speichern; Parsing- und Visualisierungsskript (Python + Matplotlib) anlegen.
+     - Anleitung verfassen, wie die Peaks in `inspectrum` geladen und neue Protokolle identifiziert werden; Prozess zur Ableitung neuer `collector`-Decoder dokumentieren.
+   - Ergebnis: Reproduzierbare Pipeline zur Identifikation weiterer Träger, inkl. Visualisierung.
+
+1. Rotationslogik für `sensordata.log` (max Größe / Tagesdateien).
+2. Visualisierung erweitern (Graphen aus Log ableiten).
+3. Mechanismus zum Zurücksetzen/Archivieren des Logfiles (`reset`-Script).
+4. Option, das Log als JSONL bereitzustellen, um Import in andere Tools zu erleichtern.
+5. Erweiterte Scan-Strategien & Reichweite:
+   - `rtl_433` mit erhöhtem Gain (`-g 60`), längerer Abtastzeit (`-T`) und dedizierten Decoderlisten (`-R <id>`) betreiben.
+   - Frequenz-Hopping: mehrere `-f` Parameter oder mehrere `rtl_433` Instanzen (ggf. unterschiedliche SDRs via `-d <index>`).
+   - Spektrumanalyse mit `rtl_power`, `rtl_power_fftw` oder `rtl_sdr` + `inspectrum`, um neue Träger zu identifizieren.
+   - Hardwareseitig: Bessere Antenne (1/4 λ Ground Plane, Yagi), LNA-Vorverstärker (z. B. `Nooelec LNA`) und Filter (433 MHz SAW).
+   - Rohdatenerfassung (`rtl_sdr -s`) + Decoder-Entwicklung mit `Universal Radio Hacker`, `gqrx`, `URH` für unbekannte Protokolle; anschließend Custom-Parser im Collector.
+   - Kombination mit SDRs höherer Qualität (Airspy R2, HackRF) für größere Dynamik und Samplingrate.

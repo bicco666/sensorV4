@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Chili Room VPD Monitor</title>
+<style>
+    :root {
+        color-scheme: dark;
+
+        --bg-page: #0f0d13;
+        --text-main: #f8f5ff;
+        --text-dim: rgba(255,255,255,.6);
+
+        /* zone colors approximated from screenshot */
+        --zone-prop: #6cbf3d;        /* bright lime */
+        --zone-veg: #1f2f18;         /* dark green */
+        --zone-flower: #b9bab2;      /* grey band */
+        --zone-danger: #121d10;      /* almost black/olive */
+
+        --table-bg-card: #1a181f;
+        --table-border-outer: rgba(255,255,255,.12);
+        --table-border-inner: rgba(255,255,255,.07);
+        --table-head-grad-top: #7b7b7b;
+        --table-head-grad-bottom: #1f1f1f;
+
+        --radius-card: 26px;
+        --radius-inner: 8px;
+
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at 0% 0%, rgba(255,92,58,.18) 0%, transparent 60%),
+            radial-gradient(circle at 90% 20%, rgba(250,137,19,.12) 0%, transparent 55%),
+            radial-gradient(circle at 15% 90%, rgba(72,149,239,.12) 0%, transparent 50%),
+            var(--bg-page);
+        color: var(--text-main);
+        font-family: inherit;
+    }
+
+    .page-label {
+        position: fixed;
+        top: 16px;
+        left: 18px;
+        font-size: .7rem;
+        line-height: 1.2;
+        letter-spacing: .15em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,.4);
+        background: rgba(255,255,255,.06);
+        padding: 6px 12px;
+        border-radius: 999px;
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.12);
+        pointer-events: none;
+    }
+
+    .layout {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 72px 24px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 56px;
+    }
+
+    /* hero visuals */
+    .hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+    }
+    .hero svg {
+        width: 100%;
+        max-width: 360px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        filter: drop-shadow(0 22px 40px rgba(0,0,0,.6));
+    }
+
+    /* panel card */
+    .panel {
+        background:
+            radial-gradient(circle at 20% 0%, rgba(255,255,255,.04) 0%, transparent 60%),
+            linear-gradient(155deg, rgba(32,28,40,.9) 0%, rgba(17,15,22,.9) 60%);
+        border-radius: var(--radius-card);
+        padding: 40px;
+        box-shadow: 0 30px 80px rgba(0,0,0,.8);
+        border: 1px solid rgba(255,255,255,.07);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .panel h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2rem,2.2vw,2.4rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: #fff;
+    }
+
+    .panel p {
+        margin: 0 0 24px;
+        color: rgba(235,229,245,.7);
+        max-width: 780px;
+        line-height: 1.5;
+        font-size: 0.95rem;
+    }
+
+    /* status pill */
+    .status {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 1rem;
+        line-height: 1.4;
+        background: rgba(255,255,255,.03);
+        border-radius: 18px;
+        padding: 16px 20px;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
+        color: #fff;
+        max-width: 360px;
+        margin-bottom: 28px;
+    }
+
+    .status > span {
+        font-size: .7rem;
+        text-transform: uppercase;
+        letter-spacing: .12em;
+        color: rgba(255,255,255,.6);
+        font-weight: 500;
+    }
+
+    #statusText strong {
+        display: block;
+        font-size: 2.7rem;
+        font-weight: 600;
+        letter-spacing: -.01em;
+        margin-bottom: 4px;
+        color: #fff;
+    }
+
+    #statusText span {
+        display: block;
+        font-size: 1.7rem;
+        color: rgba(255,255,255,.75);
+        letter-spacing: .03em;
+    }
+
+    #statusText small {
+        display: block;
+        font-size: 1.44rem;
+        color: rgba(255,255,255,.65);
+        letter-spacing: .04em;
+        margin-top: 4px;
+    }
+
+    .status[data-zone="zone-prop"],
+    .manual-reading[data-zone="zone-prop"],
+    .calculated-vpd[data-zone="zone-prop"] {
+        background: linear-gradient(135deg, rgba(108,191,61,.32), rgba(26,31,23,.94));
+        border-color: rgba(108,191,61,.28);
+        box-shadow: 0 22px 36px rgba(108,191,61,.22);
+    }
+
+    .status[data-zone="zone-veg"],
+    .manual-reading[data-zone="zone-veg"],
+    .calculated-vpd[data-zone="zone-veg"] {
+        background: linear-gradient(135deg, rgba(31,47,24,.65), rgba(14,17,12,.94));
+        border-color: rgba(102,153,84,.26);
+        box-shadow: 0 22px 36px rgba(31,47,24,.28);
+    }
+
+    .status[data-zone="zone-flower"],
+    .manual-reading[data-zone="zone-flower"],
+    .calculated-vpd[data-zone="zone-flower"] {
+        background: linear-gradient(135deg, rgba(185,186,178,.35), rgba(46,46,44,.92));
+        border-color: rgba(185,186,178,.32);
+        box-shadow: 0 22px 36px rgba(185,186,178,.22);
+        color: #101010;
+    }
+
+    .status[data-zone="zone-flower"] #statusText span,
+    .status[data-zone="zone-flower"] #statusText small,
+    .manual-reading[data-zone="zone-flower"] span,
+    .manual-reading[data-zone="zone-flower"] small {
+        color: rgba(16,16,16,.78);
+    }
+
+    .status[data-zone="zone-danger"],
+    .manual-reading[data-zone="zone-danger"],
+    .calculated-vpd[data-zone="zone-danger"] {
+        background: linear-gradient(135deg, rgba(239,87,79,.28), rgba(41,25,26,.9));
+        border-color: rgba(239,87,79,.32);
+        box-shadow: 0 22px 36px rgba(239,87,79,.24);
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 28px;
+    }
+
+    .actions button {
+        padding: 10px 20px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.18);
+        background: rgba(255,255,255,.08);
+        color: var(--text-main);
+        font-size: .78rem;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform .25s ease, background .25s ease, border .25s ease, color .25s ease, opacity .2s ease;
+    }
+
+    .actions button:hover:enabled {
+        transform: translateY(-1px);
+        background: rgba(255,255,255,.16);
+        border-color: rgba(255,255,255,.28);
+    }
+
+    .actions button:focus-visible {
+        outline: 2px solid #ffa94d;
+        outline-offset: 2px;
+    }
+
+    .actions button:disabled {
+        cursor: not-allowed;
+        opacity: .45;
+    }
+
+    .manual-reading,
+    .calculated-vpd {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 16px;
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,.12);
+        background: rgba(255,255,255,.05);
+        min-width: 210px;
+        color: #fff;
+        font-size: .82rem;
+        line-height: 1.4;
+    }
+
+    .actions .manual-reading {
+        max-width: 240px;
+    }
+
+    .actions .calculated-vpd {
+        margin-left: auto;
+        min-width: 220px;
+    }
+
+    .manual-reading strong,
+    .calculated-vpd strong {
+        font-size: 1.15rem;
+        letter-spacing: -.01em;
+    }
+
+    .manual-reading span,
+    .calculated-vpd span {
+        font-size: .78rem;
+        letter-spacing: .05em;
+        color: rgba(255,255,255,.75);
+    }
+
+    .manual-reading small,
+    .calculated-vpd small {
+        font-size: .7rem;
+        color: rgba(255,255,255,.7);
+        letter-spacing: .04em;
+    }
+
+    .manual-reading[data-zone="zone-flower"] span,
+    .manual-reading[data-zone="zone-flower"] small,
+    .calculated-vpd[data-zone="zone-flower"] span,
+    .calculated-vpd[data-zone="zone-flower"] small {
+        color: rgba(16,16,16,.75);
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    /* legend */
+    .legend-heading {
+        font-weight: 600;
+        margin-bottom: 12px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        font-size: .7rem;
+        color: rgba(255,255,255,.6);
+    }
+
+    .zone-legend {
+        list-style: none;
+        margin: 0 0 28px;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 24px;
+        font-size: .8rem;
+        line-height: 1.3;
+    }
+
+    .zone-legend li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: rgba(255,255,255,.8);
+    }
+
+    .swatch {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        box-shadow: 0 8px 14px rgba(0,0,0,.6);
+        border: 1px solid rgba(0,0,0,.6);
+    }
+    .swatch.prop   { background: var(--zone-prop); }
+    .swatch.veg    { background: var(--zone-veg); }
+    .swatch.flower { background: var(--zone-flower); border-color: rgba(255,255,255,.4); }
+    .swatch.danger { background: var(--zone-danger); }
+
+    .legend-label-main {
+        font-weight: 600;
+        color: #fff;
+        font-size: .8rem;
+        letter-spacing: -.02em;
+    }
+    .legend-label-sub {
+        color: rgba(255,255,255,.6);
+        font-size: .7rem;
+        letter-spacing: .02em;
+    }
+
+    /* table wrapper */
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: var(--radius-inner);
+        background: #0f0f0f;
+        box-shadow: 0 20px 50px rgba(0,0,0,.8),
+                    inset 0 0 0 1px rgba(255,255,255,.12);
+        border: 1px solid var(--table-border-outer);
+    }
+
+    table {
+        width: 100%;
+        min-width: 780px;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: .8rem;
+        line-height: 1.3;
+        color: #fff;
+        table-layout: fixed;
+        font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+        text-align: center;
+        font-weight: 600;
+        color: #fff;
+        padding: 8px 6px;
+        border-right: 1px solid rgba(0,0,0,.8);
+        border-bottom: 1px solid var(--table-border-inner);
+        font-size: .7rem;
+        text-transform: none;
+        letter-spacing: 0;
+        background: linear-gradient(
+            to bottom,
+            var(--table-head-grad-top) 0%,
+            var(--table-head-grad-bottom) 100%
+        );
+    }
+
+    thead tr:first-child th {
+        font-size: .9rem;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: -.02em;
+    }
+
+    thead th:first-child {
+        border-top-left-radius: var(--radius-inner);
+    }
+    thead th:last-child {
+        border-top-right-radius: var(--radius-inner);
+        border-right: 0;
+    }
+
+    tbody td {
+        text-align: center;
+        padding: 8px 6px;
+        border-right: 1px solid rgba(0,0,0,.8);
+        border-bottom: 1px solid rgba(255,255,255,.07);
+        font-weight: 600;
+        color: #fff;
+    }
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+    tbody td:last-child {
+        border-right: 0;
+    }
+
+    /* left temp column */
+    tbody td.tempC,
+    thead th.tempC {
+        background: #0f0f0f;
+        font-weight: 600;
+        color: #fff;
+        text-align: left;
+        padding-left: 10px;
+        border-right: 1px solid rgba(255,255,255,.2);
+        white-space: nowrap;
+    }
+
+    tbody td.tempC-label {
+        background: #0f0f0f;
+        font-weight: 400;
+        color: rgba(255,255,255,.7);
+        text-align: left;
+        padding-left: 10px;
+        border-right: 1px solid rgba(255,255,255,.2);
+        white-space: nowrap;
+        font-size: .7rem;
+    }
+
+    tbody tr:last-child td:first-child {
+        border-bottom-left-radius: var(--radius-inner);
+    }
+    tbody tr:last-child td:last-child {
+        border-bottom-right-radius: var(--radius-inner);
+    }
+
+    /* zone fill colors */
+    td.zone-prop {
+        background: var(--zone-prop);
+        color: #fff;
+        text-shadow: 0 1px 1px rgba(0,0,0,.9);
+    }
+    td.zone-veg {
+        background: var(--zone-veg);
+        color: #fff;
+    }
+    td.zone-flower {
+        background: var(--zone-flower);
+        color: #fff;
+    }
+    td.zone-danger {
+        background: var(--zone-danger);
+        color: #fff;
+    }
+
+    td.table-highlight {
+        position: relative;
+        z-index: 1;
+        box-shadow: 0 0 0 2px rgba(255,169,77,.85), 0 0 18px rgba(255,169,77,.5);
+        outline: none;
+    }
+
+    td.table-highlight::after {
+        content: '★';
+        position: absolute;
+        top: 4px;
+        right: 6px;
+        font-size: .7rem;
+        color: rgba(255,196,120,.9);
+        text-shadow: 0 0 8px rgba(0,0,0,.75);
+    }
+
+    /* nav */
+    .nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: flex-start;
+        margin-top: 32px;
+    }
+    .nav a {
+        color: var(--text-main);
+        text-decoration: none;
+        background: rgba(255,255,255,.05);
+        border: 1px solid rgba(255,255,255,.1);
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: .8rem;
+        line-height: 1.2;
+        font-weight: 500;
+        letter-spacing: .03em;
+        transition: all .22s ease;
+    }
+    .nav a:hover {
+        background: rgba(255,255,255,.12);
+        border-color: rgba(255,255,255,.2);
+        transform: translateY(-2px);
+        box-shadow: 0 14px 24px rgba(0,0,0,.8);
+    }
+
+    @media (max-width: 720px) {
+        .panel { padding: 28px; }
+        .panel h1 { font-size: 1.6rem; }
+        .panel p { font-size: .8rem; }
+        thead th { padding: 8px 4px; font-size: .6rem; }
+        tbody td { padding: 8px 4px; font-size: .7rem; }
+    }
+
+    /* Traffic light indicator */
+    .traffic-light {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin: 20px 0;
+        padding: 12px;
+        background: rgba(255,255,255,.03);
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,.07);
+    }
+
+    .light-wrap {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        justify-content: flex-start;
+        padding: 8px 12px;
+        border-radius: 12px;
+        transition: background .3s ease, box-shadow .3s ease;
+    }
+
+    .light-wrap span {
+        font-size: .85rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,.55);
+    }
+
+    .light-wrap.active {
+        background: rgba(255,255,255,.08);
+        box-shadow: 0 0 18px rgba(0,0,0,.45);
+    }
+
+    .light-wrap.active span {
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .light {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        opacity: 0.3;
+        transition: opacity 0.3s ease, box-shadow 0.3s ease;
+        border: 2px solid rgba(255,255,255,.2);
+        flex-shrink: 0;
+    }
+
+    .light.active {
+        opacity: 1;
+        box-shadow: 0 0 20px currentColor, 0 0 40px currentColor;
+    }
+
+    .light.danger { background: #ef574f; color: #ef574f; }
+    .light.propagation { background: #6cbf3d; color: #6cbf3d; }
+    /* Make veg glow clearly by using brighter currentColor */
+    .light.veg { background: #1f2f18; color: #48c774; border-color: rgba(255,255,255,.35); }
+    .light.veg.active { background: #2e7d32; }
+    /* Slightly brighten flower when active for visibility on dark bg */
+    .light.flower { background: #b9bab2; color: #cfd1ca; border-color: rgba(0,0,0,.3); }
+    .light.flower.active { background: #d6d8d2; }
+
+    @media (max-width: 720px) {
+        .traffic-light { gap: 8px; padding: 10px; }
+        .light-wrap { gap: 10px; padding: 6px 10px; }
+        .light-wrap span { font-size: .72rem; letter-spacing: .06em; }
+        .light { width: 40px; height: 40px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="page-label">vpd-table.html</div>
+
+<main class="layout">
+
+    <!-- decorative hero -->
+    <section class="hero">
+        <!-- Chili pepper SVG -->
+        <svg viewBox="0 0 220 440" role="img" aria-labelledby="hero-chili-title">
+            <title id="hero-chili-title">Stylised chili pepper illustration</title>
+            <defs>
+                <linearGradient id="pepperSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ff5c3a"/>
+                    <stop offset="55%" stop-color="#f02a2a"/>
+                    <stop offset="100%" stop-color="#8b111a"/>
+                </linearGradient>
+                <linearGradient id="pepperHighlight" x1="20%" y1="10%" x2="60%" y2="65%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.65)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </linearGradient>
+                <linearGradient id="pepperStem" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#54c06a"/>
+                    <stop offset="100%" stop-color="#2d7c3f"/>
+                </linearGradient>
+            </defs>
+            <g transform="translate(25,10)">
+                <path d="M115 34 C105 18 92 10 78 10 C63 10 54 25 53 38 C44 44 36 52 28 60 C15 74 4 97 0 130 C-11 208 24 296 90 360 C120 389 152 410 170 410 C188 410 202 392 196 368 C188 336 175 310 176 266 C177 216 194 182 194 140 C194 110 178 82 150 64 C135 51 124 46 115 34 Z" fill="url(#pepperSkin)"/>
+                <path d="M63 40 C68 76 124 120 168 154 C180 163 188 176 188 190 C188 218 178 244 170 274 C166 292 164 314 176 346 C186 369 178 382 166 380 C148 376 106 340 86 318 C35 261 12 200 20 138 C24 104 37 72 59 48 C61 46 62 44 63 40 Z" fill="url(#pepperHighlight)" opacity="0.45"/>
+                <path d="M106 30 C104 28 108 20 114 12 C124 -2 146 -3 160 8 C170 16 174 32 169 46 C164 59 150 68 136 68 C120 68 112 58 108 48 C104 38 108 32 106 30 Z" fill="url(#pepperStem)"/>
+                <path d="M143 8 C152 14 158 28 150 38 C146 44 138 48 128 48 C118 48 112 44 110 38 C106 26 112 14 122 8 C128 4 137 4 143 8 Z" fill="#328346"/>
+            </g>
+        </svg>
+
+        <!-- Chili tree SVG -->
+        <svg viewBox="0 0 320 420" role="img" aria-labelledby="hero-tree-title">
+            <title id="hero-tree-title">Stylised chili tree illustration</title>
+            <defs>
+                <linearGradient id="treePot" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3e2c1f"/>
+                    <stop offset="100%" stop-color="#20150f"/>
+                </linearGradient>
+                <linearGradient id="treeLeaf" x1="10%" y1="0%" x2="90%" y2="100%">
+                    <stop offset="0%" stop-color="#3cb371"/>
+                    <stop offset="100%" stop-color="#105b34"/>
+                </linearGradient>
+                <linearGradient id="treeLeafLight" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#4fd08a"/>
+                    <stop offset="100%" stop-color="#146a3b"/>
+                </linearGradient>
+                <linearGradient id="treeChili" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ff7043"/>
+                    <stop offset="100%" stop-color="#b61919"/>
+                </linearGradient>
+            </defs>
+            <rect x="108" y="340" width="104" height="40" rx="14" fill="url(#treePot)"/>
+            <rect x="98" y="320" width="124" height="28" rx="12" fill="#1d1410"/>
+            <path d="M160 320 C162 270 170 238 192 198 C215 153 250 118 278 96 C306 74 314 60 312 46 C310 32 292 20 266 22 C244 24 212 38 182 70 C150 102 130 146 120 198 C116 222 114 246 114 320 Z" fill="#261a10"/>
+            <path d="M165 320 C165 246 178 202 208 164 C240 123 280 98 302 88 C310 84 312 74 304 68 C282 52 228 52 186 88 C140 128 112 198 112 320 Z" fill="#3a2819"/>
+            <g fill="url(#treeLeaf)">
+                <ellipse cx="160" cy="150" rx="110" ry="86"/>
+                <ellipse cx="240" cy="190" rx="80" ry="70"/>
+                <ellipse cx="98" cy="200" rx="78" ry="66"/>
+                <ellipse cx="200" cy="260" rx="92" ry="70"/>
+                <ellipse cx="124" cy="270" rx="86" ry="64"/>
+            </g>
+            <g fill="url(#treeLeafLight)" opacity="0.75">
+                <ellipse cx="188" cy="150" rx="70" ry="50"/>
+                <ellipse cx="122" cy="210" rx="60" ry="46"/>
+                <ellipse cx="232" cy="230" rx="62" ry="48"/>
+                <ellipse cx="162" cy="266" rx="60" ry="44"/>
+            </g>
+            <g fill="url(#treeChili)">
+                <path d="M118 196 C136 176 160 172 170 186 C178 198 168 222 148 236 C128 250 110 240 110 220 C110 210 114 202 118 196 Z"/>
+                <path d="M214 188 C230 172 258 170 268 184 C276 196 266 220 248 234 C230 248 210 236 210 214 C210 204 206 194 214 188 Z"/>
+                <path d="M184 262 C198 248 216 244 226 254 C234 262 228 282 214 294 C198 308 176 300 176 280 C176 272 180 266 184 262 Z"/>
+                <path d="M112 256 C126 244 150 244 158 256 C166 266 156 286 138 298 C122 308 102 300 102 282 C102 272 106 262 112 256 Z"/>
+            </g>
+            <g fill="#2b5230">
+                <path d="M130 180 C140 168 156 162 170 162 C158 170 148 182 142 196 C134 206 124 212 118 212 C114 212 110 210 108 206 C106 200 120 188 130 180 Z"/>
+                <path d="M212 174 C220 164 236 160 246 160 C236 170 228 184 222 198 C216 208 208 214 202 214 C198 214 194 212 192 208 C190 200 204 184 212 174 Z"/>
+            </g>
+        </svg>
+    </section>
+
+    <!-- main panel -->
+    <section class="panel">
+        <h1>Chili Room VPD Monitor</h1>
+
+        <p>
+            Tabelle nach klassischer Grow-VPD-Chartauslegung.
+            Links Temperatur (°C), oben relative Luftfeuchte.
+            Jede Zelle zeigt den VPD-Wert (kPa). Die Farbe sagt dir, für welche Phase sie ideal ist:
+            hellgrün = Keimling/Frühe Veg, dunkelgrün = Veg/Frühe Blüte,
+            grau = mittlere/späte Blüte, fast schwarz = Gefahr (zu feucht / Schimmelgefahr).
+        </p>
+
+        <div class="status" id="statusBox">
+            <span>Live reading</span>
+            <div id="statusText">
+                Monitoring chili plant conditions…
+            </div>
+        </div>
+
+        <div id="vpd-indicator" class="traffic-light">
+            <div class="light-wrap">
+                <div class="light danger" data-status="danger"></div>
+                <span>Danger Zone</span>
+            </div>
+            <div class="light-wrap">
+                <div class="light propagation" data-status="propagation"></div>
+                <span>Propagation</span>
+            </div>
+            <div class="light-wrap">
+                <div class="light veg" data-status="veg"></div>
+                <span>Veg</span>
+            </div>
+            <div class="light-wrap">
+                <div class="light flower" data-status="flower"></div>
+                <span>Flower</span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button type="button" id="loadLatestBtn">Sensor 101 laden</button>
+            <div id="loadStatus" style="margin-top: 8px; font-size: 0.8rem; color: rgba(255,255,255,.7);"></div>
+            <div id="manualReading" class="manual-reading hidden"></div>
+            <button type="button" id="calculateVpdBtn">VPD berechnen</button>
+            <button type="button" id="showVpdBtn">showVPD</button>
+            <div id="calculatedVpd" class="calculated-vpd hidden"></div>
+        </div>
+
+        <div class="legend-heading">Growth comfort zones</div>
+        <ul class="zone-legend">
+            <li>
+                <span class="swatch prop"></span>
+                <span>
+                    <span class="legend-label-main">Propagation / Early Veg</span><br/>
+                    <span class="legend-label-sub">0.4 – 0.8 kPa</span>
+                </span>
+            </li>
+            <li>
+                <span class="swatch veg"></span>
+                <span>
+                    <span class="legend-label-main">Early Flower / Late Veg</span><br/>
+                    <span class="legend-label-sub">0.8 – 1.2 kPa<br/>und &gt;1.6 kPa</span>
+                </span>
+            </li>
+            <li>
+                <span class="swatch flower"></span>
+                <span>
+                    <span class="legend-label-main">Mid / Late Flower</span><br/>
+                    <span class="legend-label-sub">1.2 – 1.6 kPa</span>
+                </span>
+            </li>
+            <li>
+                <span class="swatch danger"></span>
+                <span>
+                    <span class="legend-label-main">Danger Zone</span><br/>
+                    <span class="legend-label-sub">&lt; 0.4 kPa</span>
+                </span>
+            </li>
+        </ul>
+
+        <div class="table-wrapper">
+            <table id="vpdTable">
+                <thead>
+                    <tr>
+                        <th class="tempC" rowspan="2">Room Temp</th>
+                        <th colspan="13">Relative Humidity</th>
+                    </tr>
+                    <tr>
+                        <th>30%</th>
+                        <th>35%</th>
+                        <th>40%</th>
+                        <th>45%</th>
+                        <th>50%</th>
+                        <th>55%</th>
+                        <th>60%</th>
+                        <th>65%</th>
+                        <th>70%</th>
+                        <th>75%</th>
+                        <th>80%</th>
+                        <th>85%</th>
+                        <th>90%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- will be generated by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="nav">
+            <a href="../dashboard.html">← Back to Dashboard</a>
+            <a href="../dashboard.html">Home</a>
+            <a href="sensors.html">Sensors</a>
+        </div>
+    </section>
+</main>
+
+<script src="vpd.js"></script>
+
+</body>
+</html>

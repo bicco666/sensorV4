@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erinnerte Geräte</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .device { border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin: 15px 0; background-color: #f9f9f9; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .temperature { font-size: 2em; color: #f00; }
+        .humidity { font-size: 1.5em; color: #0f0; }
+        .rssi { font-size: 1.2em; color: #00f; }
+        canvas { max-width: 100%; }
+    </style>
+</head>
+<body>
+    <h1>Erinnerte Temperatur-Sensoren</h1>
+    <a href="dashboard.html">Zurück zum Dashboard</a>
+    <div id="devices"></div>
+    <h2>Live Chart</h2>
+    <canvas id="chart"></canvas>
+
+    <script src="/static/remembered.js"></script>
+</body>
+</html>

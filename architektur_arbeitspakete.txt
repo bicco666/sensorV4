@@ -1,0 +1,281 @@
+hier ist eine , technische  Software-Architektur (auf Deutsch) für dein Projekt: 433 MHz Temperatur-Sender im Haus mit RTL-SDR empfangen und auf einer Webseite anzeigen. Ich habe die Architektur so formuliert, dass dein Coding-LLM-Experte die einzelnen Arbeitspakete (AP) direkt abarbeiten kann.
+
+Wichtige Hinweise / Tools (kurz):
+
+Es gibt ein etabliertes Tool rtl_433, das viele 433 MHz-Sensorprotokolle bereits dekodiert und JSON ausgeben kann — das ist oft der schnellste Weg zu einem MVP.
+GitHub
++1
+
+Viele 433 MHz-Sensoren verwenden einfache Amplitudenmodulationen wie OOK/ASK; diese lassen sich mit GNU-Radio oder einfachen Schwellenwert-Demodulatoren verarbeiten.
+Gough's Tech Zone
++1
+
+Wenn du lieber selbst in Python die SDR-Karte ansteuerst, ist pyrtlsdr eine gängige Python-Wrapper-Lib für den RTL-SDR.
+GitHub
++1
+
+1. Systemübersicht (High level)
+
+Hardware: RTL-SDR USB-Stick + Antenne, Linux-PC (dein Zielsystem). (USB-Port Hinweise: bei Problemen USB2 statt USB3 verwenden).
+RTL-SDR
+
+Signal-Layer: SDR-Frontend (rtl_433 oder eigener SDR-Receiver mit pyrtlsdr/GNURadio) → Demodulation (ASK/OOK oder ggf. FSK) → Bit-/Frame-Erkennung → Protokoll-Decoder → JSON Messobjekte.
+
+Backend: Ingest-Service (HTTP/STDIN/WebSocket) empfängt Messobjekte → Speicherung (Zeitreihen-DB oder SQL DB) → API (REST & WebSocket).
+
+Frontend: Web-UI (Dashboard) zeigt aktuelle Messwerte + Zeitreihen + Geräteübersicht, Live-Updates via WebSocket.
+
+Ops/Monitoring: Logging, Health-Endpoint, einfache Prozess-Supervision (systemd/docker compose).
+
+2. Module / Komponenten (mit kurzer Beschreibung)
+
+A. SDR Capture & Decode (Empfänger-Pipeline)
+
+Option A (Schnellstart/MVP): rtl_433 laufen lassen und JSON an Backend pipen. Vorteil: unterstützt viele Sensorprotokolle out-of-the-box.
+GitHub
++1
+
+Option B (mehr Kontrolle / eigene Decoder): pyrtlsdr oder GNU-Radio für Sample-Grab → DSP-Blocks → Schwellenwert-Demod → Bitstream → Flex-Decoder.
+GitHub
++1
+
+B. Decoder-Layer
+
+Sammlung von Protokoll-Decodern (JSON-Schema output). Ein flexibler "plug-in" Ansatz erlaubt neue Sensor-Formate (z. B. PT2262, custom manchester, etc.).
+
+Normalisiere Output auf ein gemeinsames Schema (siehe Abschnitt Datenmodell).
+
+C. Ingest / Collector Service
+
+Leichtgewichtiger Service (z. B. Python FastAPI / Node.js) der JSON-Objekte empfängt (stdin, TCP, HTTP POST, MQTT).
+
+Validierung, Enrichment (z. B. Empfangs-RSSI, Timestamp), Queueing (optional Redis/RabbitMQ bei hohem Durchsatz).
+
+D. Storage
+
+Zeitreihen-DB (InfluxDB/Timescale) oder eine einfache PostgreSQL-Tabelle, je nach Bedarf. Wichtig: Index on (device_id, timestamp).
+
+Archivierung/Retention policy.
+
+E. API Layer
+
+REST endpoints: /devices, /devices/{id}/latest, /devices/{id}/history?from=&to=, /health.
+
+WebSocket endpoint für Live-Push: /ws/updates.
+
+F. Web Frontend (Dashboard)
+
+Minimal: HTML + JS (fetch + WebSocket) + Charting (Chart.js) für Live-Charts.
+
+Zusätzlich: Erinnerte Geräte Seite (remembered.html) zeigt nur erinnerte Geräte mit Charts und "Nicht mehr erinnern" Buttons. Dashboard hat "Erinnern"/"Nicht mehr erinnern" Buttons pro Gerät.
+
+Optional: React single page app mit Komponenten: DeviceList, LiveChart, HistoricChart, DeviceDetails, RememberedDevices.
+
+G. Ops / Sicherheit
+
+systemd/Docker compose service files, TLS für API (if remote access), basic auth/API keys for API.
+
+Logging / rotating logs, metrics endpoint für Prometheus (optional).
+
+3. Datenmodell (JSON-Schema Vorschlag)
+{
+  "device_id": "string",         // z.B. Hersteller + ID oder decoded sensor id
+  "protocol": "string",          // z.B. "oregon_v2" oder "custom_ook"
+  "timestamp_utc": "ISO8601",
+  "temperature_c": 21.7,
+  "battery_ok": true,
+  "rssi_dbm": -55,               // Empfangsleistung
+  "raw": "010101001010..."       // optional: raw payload bits/base64
+}
+
+Für erinnerte Geräte (Remembered Devices):
+Tabelle: remembered_devices
+{
+  "id": "integer",               // Primary key
+  "device_id": "string",         // Foreign key zu measurements.device_id
+  "added_at": "ISO8601",         // Wann hinzugefügt
+  "notes": "string"              // Optionale Notizen
+}
+
+Dieses einfache Schema ist Backend-freundlich und lässt sich leicht erweitern (humidity, channel, seqno …).
+
+4. API-Design (Essentials)
+
+GET /api/devices → Liste aller erkannten Geräte (id, last_seen, last_value)
+
+GET /api/devices/{id}/latest → letzter Messwert
+
+GET /api/devices/{id}/history?from=&to=&limit= → historische Messwerte (paged)
+
+POST /api/ingest → optional: ingest JSON (für custom pipeline)
+
+WS /api/ws → Live Push von Messdaten (auth optional)
+
+Für erinnerte Geräte (Remembered Devices):
+
+GET /api/remembered_devices → Liste der erinnerten device_ids
+
+POST /api/remembered_devices/{id} → Gerät zu erinnerten hinzufügen
+
+DELETE /api/remembered_devices/{id} → Gerät aus erinnerten entfernen
+
+Antwort-Format immer JSON. Use standard timestamps UTC.
+
+5. Arbeitspakete (einfach, ausführbar für dein Coding-LLM)
+
+Ich nummeriere APs, gebe Ziel, Eingaben, Output und Komplexität (Low/Med/High).
+
+AP-01: Hardware & OS Setup (Low)
+
+Ziel: RTL-SDR am Linux-PC betriebsbereit.
+
+Schritte: Treiber (librtlsdr) installieren; rtl_test ausführen; Antenne anschließen; Falls USB3 Probleme → USB2 Port.
+
+Akzeptanz: rtl_test liefert Samples, Gerät wird gelistet.
+
+Quelle/Hint: rtl-sdr quickstart.
+RTL-SDR
+
+AP-02: Quick MVP mit rtl_433 (Low → schnelles Ergebnis)
+
+Ziel: rtl_433 starten und JSON-Output erhalten.
+
+Schritte: Install rtl_433 (Build/Package), rtl_433 -F json starten, prüfen ob Sensoren erkannt werden.
+
+Output: JSON-Stream auf stdout. Akzeptanz: Mind. 1 bekannter Temperatursensor wird im JSON angezeigt.
+GitHub
++1
+
+AP-03: Ingest Service (collector) (Med)
+
+Ziel: Service, der JSON-Stream von rtl_433 konsumiert und in DB schreibt.
+
+Eingabe: JSON via stdin oder POST.
+
+Output: persistierte Messwerte in DB; Health-Endpoint.
+
+Tech: Python + FastAPI + SQLAlchemy oder Node + Express.
+
+Akzeptanz: /api/devices listet Geräte mit last_value.
+
+AP-04: DB Schema & Storage (Med)
+
+Ziel: Implementiere DB (Postgres or Influx).
+
+Aufgabe: Tabelle measurements(device_id, ts, temperature, rssi, raw) + index.
+
+Akzeptanz: Query SELECT * zeigt eingehende Messungen.
+
+AP-05: Protocol-Handling Strategy & Flex Decoder (High)
+
+Ziel: Entweder rtl_433 verwenden (viele Protokolle) oder eigene flex-Decoder implementieren.
+
+Schritte: Falls eigene: DSP Pipeline mit pyrtlsdr/GNURadio, Schwellenwert-Demod, Frame sync, Decoder (pattern matching).
+
+Akzeptanz: Das System kann zumindest ein Protokoll zuverlässig dekodieren (z. B. eines deiner Temperatur-Sender).
+GitHub
++1
+
+AP-06: API Layer (REST + WebSocket) (Med)
+
+Ziel: Implementiere REST + WS Endpoints wie oben.
+
+Akzeptanz: Webfrontend kann über WS Live-Updates empfangen.
+
+AP-07: Frontend Dashboard (Med)
+
+Ziel: Einfaches Dashboard: Device-Liste, Live-Temperatur, 24-h Chart.
+
+Tech: Vanilla JS + Chart.js (MVP) oder React.
+
+Akzeptanz: Live-Updates erscheinen ohne Refresh.
+
+AP-08: Tests & Validation (Med)
+
+Ziel: Unit tests für Decoder, integration test pipeline (rtl_433 → collector → DB → API → UI).
+
+Akzeptanz: CI läuft lokale Tests.
+
+AP-09: Logging, Monitoring, Supervisor (Low)
+
+Ziel: systemd/docker compose, logs rotation, healthchecks.
+
+Akzeptanz: Service restart bei Crash, logs verfügbar.
+
+AP-10: Optional — Advanced: Custom GNU-Radio Flowgraph & Visual Analysis (High)
+
+Ziel: Wenn neue/seltene Modulationen auftreten, erstelle GNU-Radio flowgraph zur Visualisierung + Extraktion.
+
+Akzeptanz: GUI Flow zeigt demodulierten Bit-stream.
+
+AP-11: Erinnerte Geräte Feature (Remembered Devices) (Med)
+
+Ziel: Implementiere Funktion zum Merken von Geräten für persistente Verfolgung.
+
+Eingabe: Device IDs von /api/devices.
+
+Output: Neue Tabelle remembered_devices, API Endpoints für GET/POST/DELETE remembered_devices, UI Buttons zum Erinnern/Entfernen, separate Seite für erinnerte Geräte.
+
+Tech: SQLAlchemy für DB, FastAPI für API, Vanilla JS für UI.
+
+Akzeptanz: Geräte können erinnert/entfernt werden, remembered.html zeigt nur erinnerte Geräte.
+
+6. Empfehlungen für Tech-Stack (konkret)
+
+SDR: rtl_433 (fast path) oder pyrtlsdr / GNU-Radio (custom path).
+GitHub
++2
+GitHub
++2
+
+Backend: Python (FastAPI) oder Node.js (Express). Python hat Bibliotheken/Ökosystem für SDR und Datenpipelines.
+
+DB: PostgreSQL (einfach) oder InfluxDB/TimescaleDB für TimeSeries.
+
+Frontend: Minimal HTML+JS+Chart.js oder React + WebSocket.
+
+Deployment: Docker Compose für lokale Nutzung; systemd unit für simpler Betrieb.
+
+7. Akzeptanzkriterien (MVP)
+
+Der RTL-SDR empfängt Signale von mindestens einem 433 MHz-Temp-Sender und liefert dekodierte Temperaturwerte in JSON. (z. B. mit rtl_433).
+GitHub
+
+Backend persistiert Messwerte in DB und bietet REST + WS APIs.
+
+Web-Dashboard zeigt Live-Daten und History für ein Gerät.
+
+8. Tip/Hinweis zur Fehlersuche (praktisch)
+
+Wenn keine Sensoren auftauchen: prüfe Antennenposition, center freq (433.92 MHz), gain, USB-Port (USB2 vs USB3).
+RTL-SDR
+
+Wenn rtl_433 nichts dekodiert: Sensor könnte FSK oder proprietär sein → visuelle Analyse mit GNU-Radio (Complex→Mag→Threshold) hilft, Bitmuster zu erkennen.
+Foo-ManBlog
++1
+
+9. Vorschlag für das erste Kommando, das dein LLM-Coder ausführen sollte
+
+Installiere rtl_433 und starte:
+
+rtl_433 -F json
+
+
+Wenn JSON-Sensorwerte erscheinen, ist der kürzeste Weg zum Dashboard offen.
+GitHub
++1
+
+### Todo-Liste (basierend auf APs)
+- [x] AP-01: Hardware & OS Setup - RTL-SDR Treiber installieren, rtl_test ausführen, Antenne anschließen
+- [x] AP-02: Quick MVP mit rtl_433 - rtl_433 installieren und mit -F json starten, JSON-Output prüfen
+- [x] AP-03: Ingest Service - Service erstellen (Python FastAPI), der JSON von rtl_433 konsumiert und in DB schreibt
+- [x] AP-04: DB Schema & Storage - PostgreSQL DB einrichten, Tabelle für Messwerte erstellen
+- [x] AP-05: Protocol-Handling Strategy - Flexiblen Decoder implementieren (falls rtl_433 nicht ausreicht, mit pyrtlsdr)
+- [x] AP-06: API Layer - REST und WebSocket Endpoints implementieren (/api/devices, /ws/updates)
+- [x] AP-07: Frontend Dashboard - Web-UI mit HTML/JS/Chart.js für Live-Daten und Charts
+- [x] AP-08: Tests & Validation - Unit-Tests für Decoder, Integrationstests für Pipeline
+- [x] AP-09: Logging, Monitoring, Supervisor - systemd/docker-compose, Logs, Healthchecks
+- [ ] AP-10: Optional Advanced - GNU-Radio Flowgraph für Visual Analysis (nur bei Bedarf)
+- [x] AP-11: Erinnerte Geräte Feature - Implementiere remembered_devices Tabelle, API Endpoints, UI Buttons und remembered.html Seite
+
+Current implementation status: WebSocket real-time architecture implemented, multiple frontends (dashboard.html, remembered.html, TEMPDATA.html), logging to logDevice.log, and all listed work packages completed except AP-10 (optional).

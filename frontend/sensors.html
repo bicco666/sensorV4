@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SensorV2 – Temperature Dashboard</title>
+    <link rel="stylesheet" href="/static/frontend/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="sensors-page">
+    <h2 style="position: absolute; top: 10px; left: 10px; font-size: 14px; color: #666; margin: 0; font-weight: normal;">Sensors</h2>
+    <main class="sensor-focus">
+      <header class="focus-header">
+        <div class="header-row">
+          <h1 style="margin-top: 40px;">Temperature &amp; Humidity – Nexus TH</h1>
+          <nav class="app-nav">
+            <a href="/dashboard.html">Main Dashboard</a>
+          </nav>
+        </div>
+        <p>
+          Visualising the CSV log <code>temperature_history.log</code> for devices <strong>101</strong> and <strong>189</strong>.
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>Latest Measurements</h2>
+        <p id="first-entry" class="first-entry">Waiting for data…</p>
+        <div id="summary-cards" class="summary-grid">
+          <div class="summary-card placeholder">Waiting for data…</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Temperature &amp; Humidity History</h2>
+        <div id="chart-container" class="charts-wrapper">
+          <p class="placeholder">Loading…</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/frontend/sensors.js?v=4"></script>
+  </body>
+</html>

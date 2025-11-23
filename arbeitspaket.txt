@@ -1,0 +1,105 @@
+Arbeitspakete – SensorV2 Erweiterungen
+======================================
+
+1. Frequenz-Hopping & Multi-Instanz-Steuerung
+---------------------------------------------
+**Ziel:** Mehrere Frequenzbereiche gleichzeitig oder sequenziell scannen, um entfernte/verschiedene Sensoren besser zu erfassen.
+
+**Aufgaben:**
+- Konfigurationsdatei `hopper.yml` definieren (Frequenzen, Decoder, Ziel-SDRs, Laufzeiten).
+- Steuer-Skript `hopper.py` oder `hopper.sh` entwickeln:
+  - Startet/stoppt mehrere `rtl_433` Prozesse mit `-f` und optional `-d` Parametern.
+  - Sammelt Ausgaben in separaten Logs (`sensordata_F<index>.log`), markiert Quelle in Normalisierung.
+  - Handhabt Fehler/Restart-Logik und stellt sicher, dass Prozesse geordnet beendet werden.
+- Integrationsprüfung: `collector.py` ggf. erweitern, damit jede Quelle in `sensordata.log` identifizierbar bleibt.
+- Dokumentation erstellen: Nutzung, Konfigurationsbeispiele, Troubleshooting.
+
+**Deliverables:** `hopper.yml`, Steuer-Skript, aktualisierte Architektur-Doku, Tests/Protokolle zur Validierung.
+
+2. Eigenes Wetterstations-Webfrontend
+-------------------------------------
+**Ziel:** Separates UI für Wetterdaten (z. B. Temperatur, Luftfeuchte, Wind), mit Historie und grafischer Darstellung.
+
+**Aufgaben:**
+- Backend-API definieren (FastAPI-Erweiterung `weather_service.py`):
+  - Endpoints: `/api/weather/latest`, `/api/weather/history`, `/api/weather/stations`.
+  - Data Layer: `weatherdata.log` oder SQLite/TimescaleDB zur Speicherung.
+- Frontend-Architektur entwerfen: Wahl zwischen React/Vite oder statischem Setup.
+  - Feature-Liste: Diagramme (Temperaturverlauf), Windrosen, Kartenübersicht, Export (CSV).
+- Deployment-Plan: Integration ins bestehende `ingest_service.py` oder separater Service + Reverse Proxy.
+- UX/Wireframes und Komponentenliste (z. B. mit Storybook oder Figma-Skizze).
+
+**Deliverables:** Architekturskizze, API-Definition, Prototyp-Frontend, Integrationsplan.
+
+3. Rotationslogik für `sensordata.log`
+--------------------------------------
+**Ziel:** Verhindern, dass das Log unendlich wächst; strukturierte Archivierung.
+
+**Aufgaben:**
+- Anforderungen definieren: max Größe (z. B. 50 MB) oder Zeit (täglich).
+- Python-Skript `rotate_sensordata.py`:
+  - Prüft Datei, rotiert nach Schema `sensordata-YYYYMMDD-HHMM.log`.
+  - Komprimiert ältere Logs (`.gz`), verschiebt in `logs/`.
+  - Schreibt Indexdatei mit Metadaten (Start/Endzeit, Größe).
+- Integration: Cronjob/Systemd-Timer oder Trigger via `startV2.sh`.
+- Optional: Cleanup-Policy für sehr alte Logs, Monitoring-Hooks.
+
+**Deliverables:** Rotations-Skript, Dokumentation, Testläufe (Unit + Integration).
+
+4. Rohdatenerfassung & Decoder-Entwicklung
+------------------------------------------
+**Ziel:** Unbekannte Sensoren analysieren und eigene Decoder entwickeln.
+
+**Aufgaben:**
+- Capture-Workflow definieren: `rtl_sdr -f <freq> -s <rate> -g <gain> capture.bin`.
+- Toolchain-Dokumentation: `Universal Radio Hacker`, `inspectrum`, `gqrx` zur Signalanalyse.
+- Datenverarbeitung:
+  - Python Notebooks / Skripte zum Dekodieren (Bitstream, Manchester, CRC).
+  - Aufbau eines prototypischen Decoders in `collector.py` (Plug-in Struktur).
+- Logging: separate `rawdata.log` pro Sensorfamilie, inklusive Metadaten.
+- Wissensdatenbank anlegen: Dokumentiere Protokollformate, Beispielpakete, Decoder-Status.
+
+**Deliverables:** Capture-Skripte, Analyse-Doku, Erstdecoder, Wissensdatenbank (Markdown/Wiki).
+
+5. Smart Meter / Utility-Meter Integration
+------------------------------------------
+**Ziel:** Strom/Gas/Wasser-Zähler einlesen und ins Sensor-System integrieren.
+
+**Aufgaben:**
+- Technologieauswahl: `rtlamr`, `rtl_433` Decoder, `meter_decode`, ggf. M-Bus (wired/wireless).
+- Eigenes Ingest-Modul `smartmeter_ingest.py`:
+  - Startet relevante Tools, parst Output, normalisiert Felder (Verbrauch, Seriennummer, Zeitstempel).
+  - Schreiben in separates Log (`smartmeter.log`) und optional in DB.
+- Frontend-Erweiterung/ separates Dashboard:
+  - Tabellen, Verbrauchsdiagramme, Vergleichsmetriken (Tages-/Monatswerte).
+- Sicherheits-/Datenschutzbetrachtung (Seriennummern anonymisieren, Zugriffskontrolle).
+- Testplan: Simulation mit Beispiel-Dumps, End-to-End Verifikation.
+
+**Deliverables:** Ingest-Skript, Logformat-Beschreibung, Frontend-Konzept/Prototyp, Dokumentation.
+
+6. `rtl_433` Parameteroptimierung (Gain/Decoder/Abtastzeit)
+----------------------------------------------------------
+**Ziel:** Systematisch beste Parameter für verschiedene Standorte/Sensoren bestimmen.
+
+**Aufgaben:**
+- Testplan entwickeln: Matrix aus Gain (`-g`), Abtastzeit (`-T`), Decoderlisten (`-R`), ggf. Filter (`-M` Optionen).
+- Automatisiertes Script (`rtl433_tuner.py`) erstellen:
+  - Iteriert über Parameter, sammelt Output in `scan_results/`.
+  - Extrahiert Kennzahlen (Trefferanzahl, Signalstärken).
+- Analyse-Skript/Notebook schreibt Bericht mit Empfehlungen.
+- Optional: Monitoring-Integration (Statusmeldung bei Parameteränderung).
+
+**Deliverables:** Skript(e), Auswertungen, Empfehlungen, Doku.
+
+7. Spektrumanalyse & Trägeridentifikation
+----------------------------------------
+**Ziel:** Unbekannte Frequenzen aufspüren und für Decoder-Entwicklung verwenden.
+
+**Aufgaben:**
+- Script `spectrum_scan.sh` für `rtl_power` / `rtl_power_fftw` / `sox` (Parameter: Frequenzband, Schrittweite, Dauer).
+- Datenablage & Parsing (z. B. CSV → Python Pandas).
+- Visualisierung (Matplotlib, Plotly) zur Darstellung von Peaks.
+- Dokumentation: Vorgehen, wie Peaks in `inspectrum` analysiert werden, wie man daraus Frequenzen/Protokolle ableitet.
+- Integration mit Rohdatenerfassung (Arbeitspaket 4) koordinieren.
+
+**Deliverables:** Scan-Skripte, Visualisierungen, Anleitungsdokument, Beispielanalysen.

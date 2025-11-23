@@ -1,0 +1,311 @@
+{
+  "last_update": "2025-11-23T17:42:04+00:00",
+  "entries": [
+    {
+      "timestamp_utc": "2025-11-22T19:07:35+00:00",
+      "service": "collector",
+      "state": "starting",
+      "message": "Collector wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T19:07:35+00:00",
+      "service": "collector",
+      "state": "running",
+      "message": "Collector gestartet (PID 112346)"
+    },
+    {
+      "timestamp_utc": "2025-11-22T19:07:35+00:00",
+      "service": "system",
+      "state": "ready",
+      "message": "System bereit – Frontend verfügbar"
+    },
+    {
+      "timestamp_utc": "2025-11-22T20:57:43+00:00",
+      "service": "system",
+      "state": "stopping",
+      "message": "Stoppsignal empfangen – Dienste werden beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T20:57:43+00:00",
+      "service": "backend",
+      "state": "stopped",
+      "message": "Backend beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T20:57:43+00:00",
+      "service": "system",
+      "state": "stopped",
+      "message": "System gestoppt"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "system",
+      "state": "starting",
+      "message": "Startvorgang initialisiert"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "backend",
+      "state": "ready",
+      "message": "Python virtualenv aktiviert"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "database",
+      "state": "starting",
+      "message": "Datenbanktabellen werden geprüft"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "database",
+      "state": "ready",
+      "message": "Datenbanktabellen bereit"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "backend",
+      "state": "starting",
+      "message": "Backend wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "backend",
+      "state": "running",
+      "message": "Backend gestartet (PID 131545)"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "collector",
+      "state": "starting",
+      "message": "Collector wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "collector",
+      "state": "running",
+      "message": "Collector gestartet (PID 131548)"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:06:40+00:00",
+      "service": "system",
+      "state": "ready",
+      "message": "System bereit – Frontend verfügbar"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:07:17+00:00",
+      "service": "system",
+      "state": "stopping",
+      "message": "Stoppsignal empfangen – Dienste werden beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:07:17+00:00",
+      "service": "backend",
+      "state": "stopped",
+      "message": "Backend beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:07:17+00:00",
+      "service": "collector",
+      "state": "stopped",
+      "message": "Collector beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-22T21:07:17+00:00",
+      "service": "system",
+      "state": "stopped",
+      "message": "System gestoppt"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:52+00:00",
+      "service": "system",
+      "state": "starting",
+      "message": "Startvorgang initialisiert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:52+00:00",
+      "service": "backend",
+      "state": "ready",
+      "message": "Python virtualenv aktiviert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:52+00:00",
+      "service": "database",
+      "state": "starting",
+      "message": "Datenbanktabellen werden geprüft"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "database",
+      "state": "ready",
+      "message": "Datenbanktabellen bereit"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "backend",
+      "state": "starting",
+      "message": "Backend wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "backend",
+      "state": "running",
+      "message": "Backend gestartet (PID 78487)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "collector",
+      "state": "starting",
+      "message": "Collector wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "collector",
+      "state": "running",
+      "message": "Collector gestartet (PID 78490)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T16:05:53+00:00",
+      "service": "system",
+      "state": "ready",
+      "message": "System bereit – Frontend verfügbar"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:03:26+00:00",
+      "service": "system",
+      "state": "stopping",
+      "message": "Stoppsignal empfangen – Dienste werden beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:03:26+00:00",
+      "service": "backend",
+      "state": "stopped",
+      "message": "Backend beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:03:26+00:00",
+      "service": "collector",
+      "state": "stopped",
+      "message": "Collector beendet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:03:26+00:00",
+      "service": "system",
+      "state": "stopped",
+      "message": "System gestoppt"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "system",
+      "state": "starting",
+      "message": "Startvorgang initialisiert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "backend",
+      "state": "ready",
+      "message": "Python virtualenv aktiviert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "database",
+      "state": "starting",
+      "message": "Datenbanktabellen werden geprüft"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "database",
+      "state": "ready",
+      "message": "Datenbanktabellen bereit"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "backend",
+      "state": "starting",
+      "message": "Backend wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "backend",
+      "state": "running",
+      "message": "Backend gestartet (PID 88979)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "collector",
+      "state": "starting",
+      "message": "Collector wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "collector",
+      "state": "running",
+      "message": "Collector gestartet (PID 88982)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:21:15+00:00",
+      "service": "system",
+      "state": "ready",
+      "message": "System bereit – Frontend verfügbar"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "system",
+      "state": "starting",
+      "message": "Startvorgang initialisiert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "backend",
+      "state": "ready",
+      "message": "Python virtualenv aktiviert"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "database",
+      "state": "starting",
+      "message": "Datenbanktabellen werden geprüft"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "database",
+      "state": "ready",
+      "message": "Datenbanktabellen bereit"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "backend",
+      "state": "starting",
+      "message": "Backend wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "backend",
+      "state": "running",
+      "message": "Backend gestartet (PID 4941)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "collector",
+      "state": "starting",
+      "message": "Collector wird gestartet"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "collector",
+      "state": "running",
+      "message": "Collector gestartet (PID 4944)"
+    },
+    {
+      "timestamp_utc": "2025-11-23T17:42:04+00:00",
+      "service": "system",
+      "state": "ready",
+      "message": "System bereit – Frontend verfügbar"
+    }
+  ],
+  "services": {
+    "system": "ready",
+    "backend": "running",
+    "database": "ready",
+    "collector": "running"
+  }
+}

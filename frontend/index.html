@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SensorV2 Dashboard</title>
+    <link rel="stylesheet" href="/static/frontend/styles.css" />
+  </head>
+  <body>
+    <h2 style="position: absolute; top: 10px; left: 10px; font-size: 14px; color: #666; margin: 0; font-weight: normal;">index.html</h2>
+    <header class="app-header">
+      <h1 style="margin-top: 40px;">SensorV2 – Live Messwerte</h1>
+      <nav class="app-nav">
+        <a href="/dashboard.html">Main Dashboard</a>
+        <a href="/sensors.html">Temperature Dashboard</a>
+        <a href="vpd.html">VPD Monitor</a>
+      </nav>
+      <div id="runtime-status" class="status-card">
+        <h2>Systemstatus</h2>
+        <ul id="status-list"></ul>
+        <div class="status-info">
+          <span id="status-last-update"></span>
+          <a href="/status.log" target="_blank" rel="noopener">status.log</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <h2>Sensors</h2>
+        <div id="sensor-errors" class="alert hidden"></div>
+        <table id="sensor-table">
+          <thead>
+            <tr>
+              <th>Status &amp; Gerät</th>
+              <th>Typ</th>
+              <th>Temperatur</th>
+              <th>Feuchte</th>
+              <th>Batterie</th>
+              <th>RSSI</th>
+              <th>Zeit (UTC)</th>
+              <th>Kanal</th>
+              <th>Rohdaten</th>
+            </tr>
+          </thead>
+          <tbody id="sensor-table-body">
+            <tr>
+              <td colspan="9" class="placeholder">Lade Daten…</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer>
+      <small>SensorV2 – erste Entwurfsfassung</small>
+    </footer>
+
+    <script type="module" src="/static/frontend/app.js?v=2"></script>
+  </body>
+</html>

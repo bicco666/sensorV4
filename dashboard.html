@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensor Dashboard</title>
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(120% 120% at 20% 15%, #2b4c83 0%, #191f41 45%, #090b1a 100%);
+            --card-base: rgba(255, 255, 255, 0.9);
+            --card-border: rgba(15, 24, 49, 0.14);
+            --text-primary: #f7f9ff;
+            --text-muted: rgba(247, 249, 255, 0.72);
+            --accent-cool: #4dd0e1;
+            --accent-warm: #ff8a65;
+            --text-dark: #0d1233;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Segoe UI", "Inter", sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 48px 20px 72px;
+        }
+        .header {
+            width: min(1100px, 100%);
+            margin-bottom: 32px;
+            text-align: left;
+        }
+        .header h1 {
+            margin: 12px 0 0;
+            font-size: clamp(2.2rem, 2.5vw + 1.2rem, 3.4rem);
+            font-weight: 600;
+            letter-spacing: 0.015em;
+        }
+        .header p {
+            margin: 12px 0 0;
+            color: var(--text-muted);
+            max-width: 620px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            box-shadow: 0 8px 20px rgba(9, 11, 26, 0.28);
+            transition: background 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
+        }
+        .back-link:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .container {
+            width: min(1100px, 100%);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 28px;
+        }
+        .device {
+            position: relative;
+            overflow: hidden;
+            padding: 28px;
+            border-radius: 20px;
+            background: var(--card-base);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 30px 70px rgba(4, 6, 18, 0.25);
+            backdrop-filter: blur(8px);
+            color: var(--text-dark);
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+        .device::before {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(140deg, rgba(77, 208, 225, 0.45) 0%, rgba(255, 138, 101, 0.35) 55%, rgba(109, 107, 255, 0.35) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 0;
+        }
+        .device::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(150% 100% at 10% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
+            z-index: 0;
+        }
+        .device > * {
+            position: relative;
+            z-index: 1;
+        }
+        .device:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 38px 80px rgba(3, 5, 16, 0.35);
+        }
+        .device:hover::before {
+            opacity: 1;
+        }
+        .device-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 26px;
+        }
+        .device-alias {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .device-code {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: rgba(13, 18, 51, 0.6);
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(13, 18, 51, 0.06);
+            border: 1px solid rgba(13, 18, 51, 0.12);
+        }
+        .device-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .metric {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(13, 18, 51, 0.08);
+        }
+        .metric:last-of-type {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .metric-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(13, 18, 51, 0.58);
+        }
+        .metric-value {
+            font-size: 2.6rem;
+            font-weight: 700;
+            letter-spacing: 0.015em;
+            color: #000000;
+        }
+        .metric-value.temperature {
+            color: #000000;
+        }
+        .metric-value.humidity {
+            color: #000000;
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 32px 16px 56px;
+            }
+            .header {
+                margin-bottom: 28px;
+            }
+            .container {
+                gap: 22px;
+            }
+            .metric-value {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+    <body>
+        <div class="header">
+            <a href="http://localhost:8000/" class="back-link">Back to Main</a>
+            <a href="../sensorV5/overview.html" class="back-link" style="background-color:#0f172a; margin-left:10px;">Neue Übersicht (V5)</a>
+            <a href="http://localhost:8000/sensors.html" class="back-link" style="background-color:#10b981; margin-left:10px;">Sensoren Übersicht</a>
+            <h1>Atmosphere Overview</h1>
+            <p>Live climate snapshots from your chilli plants, outdoor station, workshop, office, and attic—updated automatically as new sensor data arrives.</p>
+        </div>
+    <div class="container">
+        <div class="device" id="device-101">
+            <div class="device-header">
+                <span class="device-alias">Chilli</span>
+                <span class="device-code">Device 101</span>
+            </div>
+            <div class="device-metrics">
+                <div class="metric">
+                    <span class="metric-label">Temperature</span>
+                    <span class="metric-value temperature" id="temp-101">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Humidity</span>
+                    <span class="metric-value humidity" id="hum-101">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="device" id="device-155">
+            <div class="device-header">
+                <span class="device-alias">Outdoor</span>
+                <span class="device-code">Device 155</span>
+            </div>
+            <div class="device-metrics">
+                <div class="metric">
+                    <span class="metric-label">Temperature</span>
+                    <span class="metric-value temperature" id="temp-155">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Humidity</span>
+                    <span class="metric-value humidity" id="hum-155">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="device" id="device-170">
+            <div class="device-header">
+                <span class="device-alias">Werkstatt</span>
+                <span class="device-code">Device 170</span>
+            </div>
+            <div class="device-metrics">
+                <div class="metric">
+                    <span class="metric-label">Temperature</span>
+                    <span class="metric-value temperature" id="temp-170">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Humidity</span>
+                    <span class="metric-value humidity" id="hum-170">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="device" id="device-189">
+            <div class="device-header">
+                <span class="device-alias">Büro</span>
+                <span class="device-code">Device 189</span>
+            </div>
+            <div class="device-metrics">
+                <div class="metric">
+                    <span class="metric-label">Temperature</span>
+                    <span class="metric-value temperature" id="temp-189">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Humidity</span>
+                    <span class="metric-value humidity" id="hum-189">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="device" id="device-218">
+            <div class="device-header">
+                <span class="device-alias">Dachboden</span>
+                <span class="device-code">Device 218</span>
+            </div>
+            <div class="device-metrics">
+                <div class="metric">
+                    <span class="metric-label">Temperature</span>
+                    <span class="metric-value temperature" id="temp-218">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Humidity</span>
+                    <span class="metric-value humidity" id="hum-218">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const devices = { '101': {}, '155': {}, '170': {}, '189': {}, '218': {} };
+
+        function updateDisplays() {
+            fetch('../logs/sensordata.log')
+                .then(response => response.text())
+                .then(text => {
+                    console.log('Fetch response text:', text);
+                    const lines = text.trim().split('\n');
+                    console.log('Lines array length:', lines.length);
+                    const latest = {};
+                    lines.forEach(line => {
+                        try {
+                            const parsed = JSON.parse(line);
+                            console.log('Parsed data:', parsed);
+                            const rawId = parsed.device_id ?? (parsed.raw && parsed.raw.id);
+                            if (rawId === undefined || rawId === null) {
+                                return;
+                            }
+                            const id = String(rawId);
+                            if (Object.prototype.hasOwnProperty.call(devices, id)) {
+                                const normalized = parsed.normalized || (parsed.raw ? {
+                                    device_id: String(parsed.raw.id ?? id),
+                                    temperature_c: parsed.raw.temperature_C ?? parsed.raw.temperature_c ?? null,
+                                    humidity: parsed.raw.humidity ?? null
+                                } : null);
+                                if (normalized && normalized.temperature_c !== null && normalized.humidity !== null) {
+                                    latest[id] = normalized;
+                                }
+                            }
+                        } catch (e) {
+                            // ignore invalid lines
+                        }
+                    });
+                    console.log('Latest parsed data:', latest);
+                    Object.keys(devices).forEach(id => {
+                        const tempEl = document.getElementById('temp-' + id);
+                        const humEl = document.getElementById('hum-' + id);
+                        if (tempEl) {
+                            tempEl.textContent = '--';
+                        }
+                        if (humEl) {
+                            humEl.textContent = '--';
+                        }
+                    });
+                    for (const id in latest) {
+                        const data = latest[id];
+                        const temperatureValue = typeof data.temperature_c === 'number'
+                            ? data.temperature_c.toFixed(1)
+                            : data.temperature_c;
+                        const humidityValue = typeof data.humidity === 'number'
+                            ? data.humidity.toFixed(0)
+                            : data.humidity;
+                        const tempEl = document.getElementById('temp-' + id);
+                        const humEl = document.getElementById('hum-' + id);
+                        if (tempEl && temperatureValue !== undefined && temperatureValue !== null) {
+                            tempEl.textContent = temperatureValue + '°C';
+                        }
+                        if (humEl && humidityValue !== undefined && humidityValue !== null) {
+                            humEl.textContent = humidityValue + '%';
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                });
+        }
+
+        updateDisplays();
+        setInterval(updateDisplays, 60000);
+    </script>
+</body>
+</html>

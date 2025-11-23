@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEMPDATA Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .device { border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin: 15px 0; background-color: #f9f9f9; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .temperature { font-size: 2em; color: #f00; }
+        .humidity { font-size: 1.5em; color: #0f0; }
+        .rssi { font-size: 1.2em; color: #00f; }
+        canvas { max-width: 100%; }
+    </style>
+</head>
+<body>
+    <h1>TEMPDATA Dashboard</h1>
+    <button onclick="window.location.href='remembered.html'" style="background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-size: 16px;">Erinnerte Geräte</button>
+    <div id="status" style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; background: #f9f9f9;">
+        <h3>System-Status:</h3>
+        <ul id="statusList"></ul>
+    </div>
+    <button id="diagnoseBtn">Diagnose ausführen</button>
+    <div id="diagnoseResults" style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; display: none;">
+        <h3>Diagnose-Ergebnis:</h3>
+        <p id="diagnoseStatus"></p>
+        <p id="diagnoseIssues"></p>
+        <p id="diagnoseSensors"></p>
+    </div>
+    <button id="scanBtn">Scan für Sender</button>
+    <div id="scanResults" style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; display: none;">
+        <h3>Gescannte mögliche Sender:</h3>
+        <ul id="deviceList"></ul>
+    </div>
+    <button id="broadbandScanBtn">Breitband-Scan</button>
+    <div id="broadbandScanResults" style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; display: none;">
+        <h3>Breitband-Scan Ergebnisse:</h3>
+        <table id="broadbandTable" border="1" style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr>
+                    <th>Modell</th>
+                    <th>Frequenz (MHz)</th>
+                    <th>ID</th>
+                    <th>RSSI</th>
+                </tr>
+            </thead>
+            <tbody id="broadbandTableBody"></tbody>
+        </table>
+    </div>
+    <div id="devices"></div>
+
+    <script src="TEMPDATA.js"></script>
+</body>
+</html>
