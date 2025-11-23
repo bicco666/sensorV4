@@ -35,3 +35,6 @@ var/
 .vscode/
 .DS_Store
 *.swp
+
+# Repo-local SSH credentials (kept untracked)
+.ssh/
